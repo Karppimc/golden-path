@@ -96,11 +96,25 @@ if have yamllint; then
   for c in .yamllint .yamllint.yml .yamllint.yaml ../.yamllint ../.yamllint.yml ../.yamllint.yaml; do
     [ -f "$c" ] && { cfg="config: $c"; break; }
   done
+  # Only YAML files reach yamllint: ansible.cfg is INI, templates are Jinja. Directories go
+  # as they are; yamllint picks the YAML files in them itself.
+  yaml_targets=(); not_yaml=()
+  for t in "${targets[@]}"; do
+    case "$t" in
+      *.yml|*.yaml) yaml_targets+=("$t") ;;
+      *) if [ -d "$t" ]; then yaml_targets+=("$t"); else not_yaml+=("$t"); fi ;;
+    esac
+  done
   section "yamllint ($cfg)"
-  out=$(yamllint -f parsable "${targets[@]}" 2>&1); rc=$?
-  [ -n "$out" ] && echo "$out" | tail -60
-  echo "errors: $(grep -c '\[error\]' <<<"$out") warnings: $(grep -c '\[warning\]' <<<"$out")"
-  result $rc
+  [ ${#not_yaml[@]} -gt 0 ] && echo "not YAML, skipped: ${not_yaml[*]}"
+  if [ ${#yaml_targets[@]} -gt 0 ]; then
+    out=$(yamllint -f parsable "${yaml_targets[@]}" 2>&1); rc=$?
+    [ -n "$out" ] && echo "$out" | tail -60
+    echo "errors: $(grep -c '\[error\]' <<<"$out") warnings: $(grep -c '\[warning\]' <<<"$out")"
+    result $rc
+  else
+    echo "no YAML files among the targets"
+  fi
 else
   skipped+=("yamllint (not installed)")
 fi

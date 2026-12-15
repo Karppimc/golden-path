@@ -26,11 +26,13 @@ Run `bash <skill-dir>/scripts/ansible-checks.sh <changed paths>`. From the direc
 
 - installs the collections in `requirements.yml` into a temp dir (never into the project), so modules from them resolve,
 - runs `ansible-lint --offline` (pep8 output, the last profile met is in the summary),
-- runs `yamllint` and says which config it used,
+- runs `yamllint` on the `*.yml`/`*.yaml` files and directories among the paths, says which config it used and lists the files it skipped (`ansible.cfg`, `*.j2` templates and other non-YAML),
 - runs `ansible-playbook --syntax-check` on every playbook among the paths; a playbook that needs the vault password to parse is reported as not checked,
 - never contacts a managed host, and leaves no `.ansible/` behind.
 
 A missing tool or a failed collection install is listed under "Not run": put it in the report, don't install anything without asking.
+
+The script's own tests: `bash <skill-dir>/tests/run.sh`, with the fixtures in `tests/clean/` and `tests/broken/`.
 
 How to weigh the output:
 
