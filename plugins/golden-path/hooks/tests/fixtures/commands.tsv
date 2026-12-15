@@ -1,0 +1,64 @@
+# expected<TAB>command: "ask" must make the hook ask, "pass" must leave it silent.
+ask	terraform apply
+ask	terraform apply -auto-approve tfplan
+ask	terraform -chdir=infra/proxmox destroy -target=module.vm
+ask	tofu apply
+ask	cd terraform && terraform apply
+ask	/usr/local/bin/terraform apply
+ask	ansible-playbook -i inventory site.yml
+ask	ansible-playbook site.yml --diff
+ask	kubectl apply -f k8s/
+ask	kubectl -n monitoring delete pod prometheus-0
+ask	kubectl --context homelab drain worker-1 --ignore-daemonsets
+ask	kubectl cordon worker-2
+ask	kubectl uncordon worker-2
+ask	kubectl patch deploy web -p '{"spec":{"replicas":2}}'
+ask	kubectl create namespace demo
+ask	kubectl replace -f deploy.yaml
+ask	kubectl scale deploy web --replicas=0
+ask	kubectl edit cm settings
+ask	kubectl rollout restart deploy/web
+ask	kubectl apply -f x.yaml --dry-run=none
+ask	sudo kubectl delete node worker-3
+ask	KUBECONFIG=~/.kube/homelab kubectl apply -k overlays/prod
+ask	helm install loki grafana/loki -f values.yaml
+ask	helm upgrade --install web ./chart
+ask	helm uninstall web
+ask	helm rollback web 3
+ask	qm destroy 105
+ask	ssh root@pve 'qm migrate 105 pve2'
+ask	ssh pve "pct reboot 200"
+ask	qm stop 105
+ask	pct shutdown 200
+ask	pvesh set /nodes/pve/qemu/105/config --memory 4096
+ask	pvesh create /pools --poolid lab
+ask	pvesh delete /pools/lab
+ask	bash -c "terraform apply"
+ask	echo start; terraform destroy
+ask	kubectl get pods | xargs kubectl delete pod
+pass	terraform plan
+pass	terraform plan -destroy
+pass	terraform validate
+pass	terraform fmt -check -recursive
+pass	terraform init -backend=false
+pass	ansible-playbook site.yml --check --diff
+pass	ansible-playbook -C site.yml
+pass	ansible-lint
+pass	kubectl get pods -A
+pass	kubectl diff -f k8s/
+pass	kubectl describe node worker-1
+pass	kubectl logs deploy/web
+pass	kubectl apply -f k8s/ --dry-run=server
+pass	kubectl delete pod x --dry-run=client
+pass	kubectl create secret generic x --dry-run=client -o yaml
+pass	helm template web ./chart
+pass	helm upgrade web ./chart --dry-run
+pass	helm list -A
+pass	helm diff upgrade web ./chart
+pass	qm list
+pass	qm config 105
+pass	pct list
+pass	pvesh get /nodes
+pass	git status
+pass	grep -rn apply docs/
+pass	ls -la
