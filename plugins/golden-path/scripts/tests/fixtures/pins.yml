@@ -1,0 +1,14 @@
+# Pins the fake tools in run.sh match or miss; nothing here is downloaded when they match.
+name: fixture
+on: push
+env:
+  KUBECONFORM_VERSION: "v0.8.0"  # quoted, with a comment
+  KUBECONFORM_SHA256: 0000000000000000000000000000000000000000000000000000000000000000
+  YAMLLINT_VERSION: 1.38.0
+  ANSIBLE_LINT_VERSION: 26.10.1
+  CUSTOM_SHA256: abc
+jobs:
+  test:
+    env:
+      HELM_VERSION: v3.22.0
+      HELM_SHA256: not-top-level
