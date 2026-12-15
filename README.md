@@ -113,7 +113,7 @@ golden-path/
     │   ├── check-version.sh             # one line when a newer plugin version is out
     │   ├── safety-check.sh              # asks before Bash commands that change live infrastructure
     │   ├── owned-repo.sh                # the karppimc-repo check both hooks share
-    │   └── tests/                       # safety-check fixtures, run in CI
+    │   └── tests/                       # hook tests (safety fixtures, version check), run in CI
     ├── skills/                          # one folder per procedure
     ├── scripts/
     │   ├── board-move.sh                # moves an issue's card, shared by the skills
