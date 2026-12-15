@@ -117,7 +117,8 @@ golden-path/
     ├── skills/                          # one folder per procedure
     ├── scripts/
     │   ├── board-move.sh                # moves an issue's card, shared by the skills
-    │   └── install-ci-tools.sh          # installs the tool versions a repo's CI pins
+    │   ├── install-ci-tools.sh          # installs the tool versions a repo's CI pins
+    │   └── vault-key-check.sh           # checks a vault key's shape without printing it
     └── references/
         ├── rules.md                     # ~350 words, read every session
         ├── branching.md

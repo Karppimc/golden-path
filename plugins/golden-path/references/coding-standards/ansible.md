@@ -14,6 +14,7 @@
 ## Secrets
 - Secrets only through Ansible Vault or environment lookups. Vault password files are never committed.
 - Tasks that print secrets use `no_log: true`.
+- To check a vault variable (present, quoted, length, shape), use `scripts/vault-key-check.sh <vault file> <key> [regex]` from this plugin. It never prints the value. Don't pipe `ansible-vault view` into `grep` or `sed`: one missed line leaks the secret.
 
 ## Checks a review runs
 1. `ansible-lint`
