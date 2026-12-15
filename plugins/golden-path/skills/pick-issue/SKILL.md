@@ -25,6 +25,12 @@ Nothing in this skill pushes. The branch stays local until `/golden-path:create-
 - Closed: stop and ask.
 - Check what `board.md` says every issue has: a clear title, acceptance criteria as a checklist, a label (`terraform`, `ansible`, `kubernetes`, `docs`, `bug`). Anything missing: say what and ask whether to go on anyway or fix the issue first. Don't edit the issue unasked.
 - Note what the spec leaves out on purpose. Those become `[Observation]`s in reviews and "Deliberate deviations" in the PR, not defects.
+- Dependencies: `bash <skill-dir>/scripts/issue-deps.sh <n>` (add `-R <owner/repo>` for an issue outside the current repo). It reads GitHub's "blocked by" links and the body's sentences starting with "depends on", "after", "needs" or "blocked by", and lists each dependency as `open` or `satisfied`.
+  - Exit 3, an open dependency: show the list before anything is assigned or branched, and ask whether to pick the dependency instead or go on with this issue. Don't decide for the user.
+  - Exit 0: list the satisfied ones in the report, if any.
+  - Exit 1: say the check failed and carry on.
+
+  Its own tests: `bash <skill-dir>/tests/run.sh`.
 
 ## 3. Assign
 

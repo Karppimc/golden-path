@@ -76,7 +76,7 @@ Keep all installs on the same version, then start a new session. Auto-update can
 
 | Skill | What it does |
 |---|---|
-| `/golden-path:pick-issue` | Reads the issue's spec, assigns it, creates the branch, moves the card to In Progress and plans the work against the standards |
+| `/golden-path:pick-issue` | Reads the issue's spec, warns about open dependencies, assigns it, creates the branch, moves the card to In Progress and plans the work against the standards |
 | `/golden-path:plan-feature` | For larger issues: research the issue, code and standards, agree a plan (posted on the issue), turn it into a todo list, implement and review |
 | `/golden-path:write-adr` | Records a decision as a numbered record in `docs/adr/` (context, options considered, decision, consequences, sources), supersedes older records and keeps the index in step; never invents reasons |
 | `/golden-path:scaffold-terraform-module` | Creates a module skeleton (`main`, `variables`, `outputs`, `versions`, README) with versions pinned like the repo's and an example validation; passes `review-terraform` as created |
