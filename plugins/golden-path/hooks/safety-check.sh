@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # PreToolUse hook on Bash: asks the user before a command that changes live infrastructure
-# (terraform apply, kubectl delete, qm destroy...), backing up the safety rule in rules.md.
+# (terraform apply, kubectl delete, ansible -m reboot, qm destroy...), backing up the safety rule in rules.md.
 # Usage: called by Claude Code with the hook input JSON on stdin; prints the "ask" decision or
 # nothing. Only in repos of the allowed owners ($GOLDEN_PATH_OWNERS, see owned-repo.sh).
 # Switch: GOLDEN_PATH_SAFETY_HOOK=off in Claude Code's environment turns it off for the session.
@@ -17,7 +17,7 @@ cmd=$(jq -r 'if .tool_name == "Bash" then .tool_input.command // empty else empt
 
 # Cheap filter first: most commands name none of the tools.
 case "$cmd" in
-  *terraform*|*tofu*|*ansible-playbook*|*kubectl*|*helm*|*qm*|*pct*|*pvesh*) ;;
+  *terraform*|*tofu*|*ansible*|*kubectl*|*helm*|*qm*|*pct*|*pvesh*) ;;
   *) exit 0 ;;
 esac
 
@@ -46,6 +46,29 @@ dry_run() {  # a --dry-run other than --dry-run=none among the tokens?
   done
   return 1
 }
+# Ad-hoc modules that only read: anything else may change the host. command/shell can't be
+# told apart from what they run, so they ask.
+readonly_modules=" ping setup gather_facts debug stat slurp package_facts service_facts "
+adhoc() {  # adhoc <tokens after ansible...>: prints what an ad-hoc run would change, or nothing.
+  local mod="" args=0 t
+  if has --check "$@" || has -C "$@"; then return; fi
+  while [ $# -gt 0 ]; do
+    t=$1; shift
+    case "$t" in
+      -m|--module-name) mod=${1:-}; [ $# -gt 0 ] && shift ;;
+      --module-name=*) mod=${t#--module-name=} ;;
+      -m?*) mod=${t#-m} ;;
+      -a|--args|--args=*|-a?*) args=1 ;;
+    esac
+  done
+  if [ -n "$mod" ]; then
+    mod=${mod#ansible.builtin.}; mod=${mod#ansible.legacy.}
+    case "$readonly_modules" in *" $mod "*) return ;; esac
+    echo "ansible -m $mod"
+  elif [ $args = 1 ]; then
+    echo "ansible -a (command module)"
+  fi
+}
 # check <tool> <tokens after it...>: prints what would change live infrastructure, or nothing.
 check() {
   local tool=$1 v; shift
@@ -54,6 +77,8 @@ check() {
       for v in apply destroy; do has "$v" "$@" && { echo "$tool $v"; return; }; done ;;
     ansible-playbook)
       has --check "$@" || has -C "$@" || echo "ansible-playbook without --check" ;;
+    ansible)
+      adhoc "$@" ;;
     kubectl)
       dry_run "$@" && return
       for v in apply delete drain cordon uncordon patch create replace scale edit; do
@@ -77,7 +102,7 @@ while IFS= read -r seg; do
   for i in "${!toks[@]}"; do
     tool=${toks[$i]##*/}
     case "$tool" in
-      terraform|tofu|ansible-playbook|kubectl|helm|qm|pct|pvesh)
+      terraform|tofu|ansible|ansible-playbook|kubectl|helm|qm|pct|pvesh)
         what=$(check "$tool" "${toks[@]:$((i + 1))}")
         [ -n "$what" ] && found+=("$what")
         break ;;
