@@ -41,9 +41,11 @@ One page at most:
 - **Risks:** what could break or surprise (running workloads, state, secrets, a migration), and how the plan limits it.
 - **Testing:** what will prove each acceptance criterion: commands, expected results, what needs the user's yes (`--check --diff`, `kubectl diff` against the cluster).
 - **Out of scope:** things noticed that the issue doesn't ask for, as candidate issues.
-- **Size:** if this is more than one reviewable PR, propose the split (separate issues) instead of one large PR.
+- **Size:** if this is more than one reviewable PR, propose a split instead of one large PR:
+  - Pieces that stand on their own: separate issues.
+  - Pieces of one issue that must land in order (infrastructure first, then the docs or alerts that depend on the live result): parts of this issue. Add a **Parts** list to the plan, `1. <what>`, `2. <what>`, ..., in merge order. `create-pr` opens every part but the last in part mode (`Refs #<n>`, card stays In Progress); the last part closes the issue.
 
-Show the plan and ask for a yes or changes. Revise until the user agrees. Then post the agreed plan as a comment on the issue (`gh issue comment <n> --body-file <file>`), headed "Plan", so the owner and any later session can find it.
+Show the plan and ask for a yes or changes. Revise until the user agrees. Then post the agreed plan as a comment on the issue (`gh issue comment <n> --body-file <file>`), headed "Plan", so the owner and any later session can find it. A split into parts keeps its **Parts** list in that comment: it is what `create-pr` reads to know which part a branch is.
 
 If the plan chose between real alternatives on something that will outlive this issue (a tool, an architecture, a rule of the process), offer `/golden-path:write-adr`: the record goes into the same PR.
 
