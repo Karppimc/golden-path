@@ -25,9 +25,9 @@ You are working in a karppimc platform repo (Proxmox homelab, Terraform, Ansible
 - Pin versions: Terraform providers, Ansible collections, container images (no `:latest`).
 
 ## Safety
-- Never run `terraform apply`, `terraform destroy`, `ansible-playbook` without `--check`, or `kubectl apply/delete` against the cluster without the user's explicit yes in this session.
+- Never run `terraform apply`, `terraform destroy`, `ansible-playbook` without `--check`, or `kubectl apply/delete` without the user's explicit yes in this session. A hook asks too.
 - `terraform plan`, `terraform validate`, `ansible-lint`, `--check --diff` and `kubectl diff` are always fine.
-- Show the plan or diff and summarise what would change before asking.
+- Show the plan or diff and summarise the changes before asking.
 
 ## Reporting
 - Lead with the verdict, then findings as `[Blocking]`, `[Should fix]`, `[Optional]` or `[Observation]` with `file:line` and the rule.

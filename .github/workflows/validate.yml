@@ -78,7 +78,7 @@ jobs:
             echo "ok: $p $old -> $new"
           done
 
-  # Every tests/run.sh of a skill or of the plugin's scripts/, found by glob: a
+  # Every tests/run.sh of a skill, the plugin's scripts/ or hooks/, by glob: a
   # new one runs without editing this file. Exit 2 (a tool is missing) fails
   # too: install the tool here.
   script-tests:
@@ -106,7 +106,7 @@ jobs:
       - name: Run the script tests
         run: |
           failed=0
-          for t in plugins/*/skills/*/tests/run.sh plugins/*/scripts/tests/run.sh; do
+          for t in plugins/*/skills/*/tests/run.sh plugins/*/scripts/tests/run.sh plugins/*/hooks/tests/run.sh; do
             [ -f "$t" ] || continue
             echo "::group::$t"
             if bash "$t"; then rc=0; else rc=$?; fi
