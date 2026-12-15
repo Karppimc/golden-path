@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Generate .github/workflows/validate.yml for the stacks found in the current repo.
 # Usage: ci-scaffold.sh [detect]            show what was found and what would be generated
-#        ci-scaffold.sh create [options]    write the workflow (and .yamllint if the repo has none)
+#        ci-scaffold.sh create [options]    write the workflow (and .yamllint, .gitleaks.toml if missing)
 # Options (create), for tools that aren't installed here:
 #   --terraform-version X  --ansible-core-version X  --ansible-lint-version X
 #   --yamllint-version X   --kyverno-version X       --kubeconform-version X  --python-version X
+#   --gitleaks-version X   (default: the installed gitleaks, else the latest release)
 #
-# One job per stack plus an aggregating "validate" job, the only check a ruleset needs to require.
+# One job per stack, a "secrets" job (gitleaks) and an aggregating "validate" job, the only check a
+# ruleset needs to require.
 # Tool versions come from the tools installed here, actions are pinned by commit SHA (resolved
 # from GitHub now) and downloaded binaries by checksum. Nothing in the workflow needs credentials.
 # Never overwrites: with an existing validate.yml it writes a proposal next to it and shows the diff.
@@ -15,7 +17,7 @@
 #             written), 4 a tool version can't be determined, 5 no stack found
 set -euo pipefail
 
-usage() { sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+usage() { sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
 mode="${1:-detect}"
@@ -25,7 +27,7 @@ mode="${1:-detect}"
 declare -A ver=()
 while [ $# -gt 0 ]; do
   case "$1" in
-    --terraform-version|--ansible-core-version|--ansible-lint-version|--yamllint-version|--kyverno-version|--kubeconform-version|--python-version)
+    --terraform-version|--ansible-core-version|--ansible-lint-version|--yamllint-version|--kyverno-version|--kubeconform-version|--python-version|--gitleaks-version)
       key=${1#--}; key=${key%-version}; ver[$key]="${2:-}"; shift 2 ;;
     *) usage ;;
   esac
@@ -75,6 +77,8 @@ yaml_count=$(git ls-files '*.yaml' '*.yml' | wc -l)
 sh_count=$(git ls-files '*.sh' | wc -l)
 has_yamllint_cfg=0
 for c in .yamllint .yamllint.yml .yamllint.yaml; do [ -f "$c" ] && has_yamllint_cfg=1; done
+has_gitleaks_cfg=0
+[ -f .gitleaks.toml ] && has_gitleaks_cfg=1
 
 jobs=()
 [ ${#tf_dirs[@]} -gt 0 ] && jobs+=(terraform)
@@ -82,6 +86,8 @@ jobs=()
 [ -n "$ansible_dir" ] && jobs+=(ansible)
 if [ ${#k8s_targets[@]} -gt 0 ] || [ ${#kyverno_tests[@]} -gt 0 ]; then jobs+=(kubernetes); fi
 [ "$sh_count" -gt 0 ] && jobs+=(shellcheck)
+# Every repo with a stack gets secret scanning: the repos are meant to be public.
+[ ${#jobs[@]} -gt 0 ] && jobs+=(secrets)
 
 echo "repo: $root"
 echo "terraform dirs: ${tf_dirs[*]:-none}"
@@ -89,6 +95,7 @@ echo "ansible dir: ${ansible_dir:-none}$([ -n "$ansible_req" ] && echo ", collec
 echo "kubernetes targets: ${k8s_targets[*]:-none}"
 echo "kyverno tests: ${kyverno_args[*]:-none}"
 echo "yaml files: $yaml_count, shell scripts: $sh_count, yamllint config: $([ $has_yamllint_cfg -eq 1 ] && echo present || echo "none (a .yamllint will be created)")"
+echo "gitleaks config: $([ $has_gitleaks_cfg -eq 1 ] && echo present || echo "none (a .gitleaks.toml will be created)")"
 echo "jobs: ${jobs[*]:-none} + validate (aggregate)"
 if [ ${#jobs[@]} -eq 0 ]; then
   echo "no stack found: nothing to generate"
@@ -121,6 +128,14 @@ if uses kubernetes; then
   [ ${#k8s_targets[@]} -gt 0 ] && need kubeconform "kubeconform -v | sed 's/^v//'"
   [ ${#kyverno_tests[@]} -gt 0 ] && need kyverno "kyverno version | sed -nE 's/^Version: *v?//p' | head -1"
 fi
+if uses secrets && [ -z "${ver[gitleaks]:-}" ]; then
+  # A CI-only tool: without a local install, the latest release is pinned.
+  ver[gitleaks]=$(gitleaks version 2>/dev/null | sed 's/^v//' || true)
+  if [ -z "${ver[gitleaks]}" ]; then
+    ver[gitleaks]=$(gh api repos/gitleaks/gitleaks/releases/latest --jq .tag_name | sed 's/^v//') || exit 1
+  fi
+fi
+ver[gitleaks]=${ver[gitleaks]#v}
 
 # ---------- pins from GitHub ----------
 pin() {  # pin <owner/repo> -> "<sha> # <tag>"
@@ -190,6 +205,12 @@ EOF
       echo "  # CRD schemas (Argo CD, Kyverno...) come from datreeio/CRDs-catalog, pinned to a commit"
       echo "  CRD_CATALOG_REF: $(gh api repos/datreeio/CRDs-catalog/commits/main --jq .sha)"
     fi
+  fi
+
+  if uses secrets; then
+    gv=${ver[gitleaks]}
+    echo "  GITLEAKS_VERSION: $gv"
+    echo "  GITLEAKS_SHA256: $(checksum "https://github.com/gitleaks/gitleaks/releases/download/v$gv/gitleaks_${gv}_checksums.txt" "gitleaks_${gv}_linux_x64.tar.gz")"
   fi
 
   echo
@@ -354,6 +375,42 @@ EOF
 EOF
   fi
 
+  if uses secrets; then
+    cat <<EOF
+  secrets:
+    name: secrets
+    runs-on: $runner
+    steps:
+      - uses: actions/checkout@$checkout
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks
+        working-directory: \${{ runner.temp }}
+        run: |
+          curl -fsSLo gitleaks.tar.gz \\
+            "https://github.com/gitleaks/gitleaks/releases/download/v\${GITLEAKS_VERSION}/gitleaks_\${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "\${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum -c -
+          mkdir -p "\${RUNNER_TEMP}/bin"
+          tar -xzf gitleaks.tar.gz -C "\${RUNNER_TEMP}/bin" gitleaks
+          echo "\${RUNNER_TEMP}/bin" >> "\${GITHUB_PATH}"
+      # A pull request: only its own commits. main: its whole history, which a
+      # public repo exposes too (without --log-opts gitleaks would also scan
+      # every other fetched branch). --redact keeps found values out of the
+      # log. False positives go in .gitleaks.toml; a real secret is rotated first.
+      - name: gitleaks
+        env:
+          BASE_SHA: \${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: \${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ -n "\${BASE_SHA}" ]; then
+            gitleaks git --no-banner --redact --verbose --log-opts="\${BASE_SHA}..\${HEAD_SHA}" .
+          else
+            gitleaks git --no-banner --redact --verbose --log-opts="\${GITHUB_SHA}" .
+          fi
+
+EOF
+  fi
+
   needs=$(printf '%s, ' "${jobs[@]}")
   needs=${needs%, }
   cat <<EOF
@@ -396,6 +453,30 @@ rules:
     min-spaces-from-content: 1
 EOF
   echo "created .yamllint"
+fi
+
+if uses secrets && [ $has_gitleaks_cfg -eq 0 ]; then
+  cat >.gitleaks.toml <<'EOF'
+# Secret scanning for the "secrets" job (gitleaks). The default rules apply;
+# the allowlist is for known false positives only. A real secret is never
+# allowlisted: rotate it first, then allowlist the commit that held it
+# (commits = ["<sha>"]) or add its fingerprint to .gitleaksignore.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Public keys and placeholders, not secrets"
+paths = [
+  '''\.pub$''',
+]
+# Matched against the found value
+stopwords = [
+  '''placeholder''',
+  '''changeme''',
+  '''example''',
+]
+EOF
+  echo "created .gitleaks.toml"
 fi
 
 if [ -f "$out" ]; then
