@@ -14,7 +14,7 @@ Never push to `main`, never force push, never merge, and never open the PR as a 
 ## 1. Preflight
 
 1. Branch: `git branch --show-current`. On `main` (or detached HEAD) stop: the work needs a branch first.
-2. Issue number and type from the branch name: `feature/<n>-...` → `feat`, `fix/<n>-...` → `fix`. A `chore/<slug>` branch has no number: ask for the issue. If there is no issue at all, ask before creating one; don't open a PR without `Closes #<n>`.
+2. Issue number and type from the branch name: `feature/<n>-...` → `feat`, `fix/<n>-...` → `fix`. A `chore/<slug>` branch has no number: ask for the issue. If there is no issue at all, ask before creating one; don't open a PR without a link to its issue (`Closes #<n>`, or `Refs #<n>` in part mode, step 3).
 3. `gh auth status`. If `gh` is missing or not logged in, stop and say so.
 4. Working tree (`git status --porcelain`), two cases:
    - Changes to tracked files: ask whether to commit them first. Don't commit or stash on your own.
@@ -33,11 +33,18 @@ Never push to `main`, never force push, never merge, and never open the PR as a 
 
 ## 3. Read the issue
 
-`gh issue view <n> --json number,title,body,labels,state,url`. If it's closed or doesn't exist, ask before going on. The issue's spec is the source of truth: compare its acceptance criteria with the commits and the diff (`git diff --stat origin/main...HEAD`, then the diff itself as needed).
+`gh issue view <n> --json number,title,body,labels,state,url,comments`. If it's closed or doesn't exist, ask before going on. The issue's spec is the source of truth: compare its acceptance criteria with the commits and the diff (`git diff --stat origin/main...HEAD`, then the diff itself as needed).
+
+**Part mode.** An issue can ship in several PRs that land in order (`plan-feature` records them as a **Parts** list in the issue's "Plan" comment). Every part but the last is opened in part mode: it links the issue without closing it, and the card stays in **In Progress**.
+
+- The issue is split when the user says so ("part 1 of 2") or the newest "Plan" comment has a **Parts** list. Otherwise there is no part mode: go on to step 4.
+- Which part: the user's word, or one more than the merged PRs already marked as parts of this issue: `gh pr list --state merged --search "\"of #<n>\" in:body" --json number,body`, counting bodies with a line `Part <k> of <m> of #<n>`. Say which part this is (`k of m`, and what the Parts list puts in it) and ask if the count is unclear.
+- `k` < `m`: part mode. Compare the diff with that part's line in the Parts list, not with all acceptance criteria; the rest is still to come.
+- `k` = `m`: the last part. Open it as usual, with `Closes #<n>`, and compare against every acceptance criterion.
 
 ## 4. Draft title and body
 
-Title: `<type>: <summary> (#<n>)` per `branching.md`.
+Title: `<type>: <summary> (#<n>)` per `branching.md`; in part mode `<type>: <summary> (#<n>, part <k>/<m>)`.
 
 - `<type>` from the commits' Conventional Commit types (`feat` wins over `fix`, `fix` over the rest); fall back to the branch prefix.
 - `<summary>` in imperative mood, lowercase start, no trailing period, whole title at most 72 characters.
@@ -59,6 +66,15 @@ Body, in English, with exactly these sections:
 
 Closes #<n>
 ```
+
+In part mode the last line is two lines instead, and "Deliberate deviations" doesn't list the acceptance criteria that later parts cover:
+
+```markdown
+Part <k> of <m> of #<n>
+Refs #<n>
+```
+
+The last part of a split issue keeps `Closes #<n>` and adds `Part <m> of <m> of #<n>` above it. `Refs` never closes the issue; `cleanup-merged-branch` reads the `Part` line to leave the issue open.
 
 Only write test results you actually saw in this session. If nothing was run, say "Not tested:" and why. Never invent plan output.
 
@@ -82,7 +98,9 @@ Reviewers come from CODEOWNERS, so GitHub requests them when the PR opens.
 
 ## 7. Move the card
 
-Run `bash <skill-dir>/../../scripts/board-move.sh <n> Review` (the shared script at the plugin root). It finds every open board the issue is on, sets its `Status` field to `Review` and never adds or removes items.
+Part mode: skip this step. The card stays in **In Progress** until the last part's PR opens; report "part <k>/<m>, card stays In Progress".
+
+Otherwise run `bash <skill-dir>/../../scripts/board-move.sh <n> Review` (the shared script at the plugin root). It finds every open board the issue is on, sets its `Status` field to `Review` and never adds or removes items.
 
 | Exit | Meaning | Do |
 |---|---|---|
@@ -102,7 +120,7 @@ Then:
 | Step | Result |
 |---|---|
 | Title | `<title>` |
-| Issue | Closes #<n> |
+| Issue | Closes #<n> / part <k> of <m>, Refs #<n>; left: <remaining parts> |
 | Review gate | Verdict of the review skill / no skill for this language |
 | Reviewers | Requested logins, or what's missing |
 | Board | Moved to Review / already there / not done and why |
