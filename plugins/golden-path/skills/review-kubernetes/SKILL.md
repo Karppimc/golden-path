@@ -22,22 +22,25 @@ Read `general.md` and `kubernetes.md` in full. Every finding cites a rule from t
 
 ## 3. Run the mechanical checks
 
-Run `bash <skill-dir>/scripts/k8s-checks.sh <changed paths>`. It:
+Run `bash <skill-dir>/scripts/k8s-checks.sh <changed paths>`. Add `--values <file>` when the chart is deployed with a values file outside it, such as the one an Argo CD `Application` points at. It:
 
-- sorts the YAML into manifests, Kustomize dirs, Helm charts and other YAML (usually Helm values, listed but not validated),
-- renders each Kustomize dir (`kubectl kustomize`) and checks the render instead of its files,
+- sorts the YAML into manifests, Kustomize dirs, Helm charts (any file under a dir with `Chart.yaml`), Kyverno test dirs (any file under a dir with `kyverno-test.yaml`) and other YAML (usually Helm values, listed but not validated),
+- renders each Kustomize dir (`kubectl kustomize`) and each Helm chart (`helm template`, with the `--values` files, else each `ci/*values.yaml`, else the chart's defaults) and checks the render instead of their files; a chart whose dependencies aren't built is listed under "Not run",
 - runs `kubeconform -strict` with the built-in schemas plus the community CRD catalog (Argo CD, Kyverno and others; needs network); resources without a schema are counted as "no schema",
-- lists `image:` lines without a tag or digest, or with `:latest`,
-- when the repo has Kyverno policies (`ClusterPolicy`/`Policy`, or 1.15+ `ValidatingPolicy` and friends): runs `kyverno test` on dirs with `kyverno-test.yaml`, and `kyverno apply` of those policies to the manifests,
+- lists `image:` lines without a tag or digest, or with `:latest`, in everything but the policies,
+- runs `kyverno test` on each Kyverno test dir; its fixtures (bad ones fail by design) are checked only there,
+- when the repo has Kyverno policies (`ClusterPolicy`/`Policy`, or 1.15+ `ValidatingPolicy` and friends): runs `kyverno apply` of those policies to the manifests and renders,
 - leaves `kubectl diff` out unless called with `--diff`.
 
-A missing tool is listed under "Not run": put it in the report, don't install anything without asking. Helm charts aren't rendered yet: report that as not verified.
+A missing tool or an unbuilt chart is listed under "Not run": put it in the report as not verified, and don't install anything or run `helm dependency build` without asking.
+
+The script's own tests: `bash <skill-dir>/tests/run.sh`, with the fixtures in `tests/clean/` and `tests/broken/`.
 
 **`kubectl diff`:** if a context exists (`kubectl config current-context`) and the change is to something the cluster runs, ask: "Run `kubectl diff` against context `<ctx>`? It only reads." On yes, rerun with `--diff` and summarise what would change. Never anything beyond diff.
 
 How to weigh the output:
 
-- kubeconform `invalid` or `error`, a failed Kustomize build, a failed `kyverno test`: `[Blocking]`.
+- kubeconform `invalid` or `error`, a failed Kustomize build or `helm template`, a failed `kyverno test`: `[Blocking]`.
 - A repo Kyverno policy failing on a manifest: `[Blocking]` if the policy is `Enforce`/`Deny`, else `[Should fix]`. Check for a matching `PolicyException` in the repo first.
 - Unpinned or `:latest` image: `[Should fix]` (`[Blocking]` if a repo policy enforces it).
 - "no schema" resources: `[Observation]`, listed by kind.
@@ -80,4 +83,4 @@ Then a checklist table:
 | Secrets | ... |
 | Scope from the issue | ... |
 
-End with **Not verified:** what you couldn't check (Helm renders, resources without schema, the cluster without `kubectl diff`, a missing tool), and one next step: fix the findings, or run `/golden-path:create-pr`. Offer to apply Optional fixes; don't apply them unasked.
+End with **Not verified:** what you couldn't check (charts left unrendered, resources without schema, the cluster without `kubectl diff`, a missing tool), and one next step: fix the findings, or run `/golden-path:create-pr`. Offer to apply Optional fixes; don't apply them unasked.

@@ -1,0 +1,19 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: broken
+  namespace: fixture
+spec:
+  replicas: two
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: broken
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: broken
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27.3
+          imagePullPolicyy: IfNotPresent
