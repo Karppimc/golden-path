@@ -32,9 +32,17 @@ Then check for work that didn't make it into the PR. We squash merge, so `git br
 - Local branch has commits the PR doesn't (`git log --oneline <headRefOid>..<branch>`): stop and show them. They would be lost. Ask whether to keep the branch or move them to a new one.
 - `headRefOid` not available locally: `git fetch -q origin` first; still missing means the remote branch is already gone, so fall back to `git log --oneline origin/main..<branch>` and show it to the user before deleting.
 
-## 3. Confirm
+## 3. Confirm when something could be lost
 
-Show one line and ask for a yes:
+Skip the question and go on to step 4 when all three hold, because then deleting can't lose anything:
+
+- `git rev-parse <branch>` equals `headRefOid` exactly (an ancestor isn't enough),
+- no uncommitted changes to tracked files (`git status --porcelain --untracked-files=no` is empty),
+- the remote branch is gone, or its tip equals `headRefOid` (`git ls-remote --heads origin <branch>`).
+
+Say so in the report: "deleted without asking: tip matched PR #<pr>'s head".
+
+In every other case, show one line and ask for a yes:
 
 `Delete <branch> locally and on origin? PR #<pr> merged <mergedAt>, no unmerged commits.`
 
@@ -67,7 +75,7 @@ Lead with one line: **Cleaned up <branch>** or why it stopped.
 | Step | Result |
 |---|---|
 | PR | #<pr> merged <date> |
-| Local branch | Deleted / kept and why |
+| Local branch | Deleted (without asking, tip = PR head / after your yes) / kept and why |
 | Remote branch | Deleted / already gone |
 | `main` | Fast-forwarded to `<short sha>` |
 | Issue | #<n> closed |
