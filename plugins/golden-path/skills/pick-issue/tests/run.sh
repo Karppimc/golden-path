@@ -72,6 +72,11 @@ issue_json "Plain issue, mentions #99 in passing." '[]'
 run 12
 check "no dependencies: exit 0" 0 '^#12 names no dependencies$'
 
+issue_json 'Issues name them in the body ("depends on #33", "#99 backs up to #7"). Needs #404.' '[]'
+run 13
+check "a quote mark ends the sentence" 0 '#33' '#99|#7 '
+check "an unreadable ref is unknown, not an error" 0 '^  unknown    #404 could not be read \(named in the body\)$'
+
 run -R other/place 12
 if grep -qx 'owner=other' "$work/log"; then echo "ok   -R picks the repository"; else echo "FAIL -R not used: $(cat "$work/log")"; failed=1; fi
 run -R bad 12

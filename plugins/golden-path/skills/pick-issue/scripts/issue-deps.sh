@@ -3,8 +3,11 @@
 # Usage: issue-deps.sh [-R owner/repo] <issue-number>   (repo: -R, else $GH_REPO, else the current one)
 # Dependencies come from GitHub's "blocked by" links and from sentences in the body that start
 # with "depends on", "after", "needs" or "blocked by": every #n or owner/repo#n up to the end
-# of that sentence counts ("Depends on #33 (TLS) and #34 (DNS)." gives both).
-# Exit: 0 no open dependency, 1 gh/API error, 2 usage or missing tool, 3 an open dependency.
+# of that sentence counts ("Depends on #33 (TLS) and #34 (DNS)." gives both); a sentence also ends
+# at a quote mark or backtick, so a quoted example doesn't run on. A ref that can't be read
+# (a typo, no access) is listed as unknown.
+# Exit: 0 no open dependency, 1 gh/API error on the issue itself, 2 usage or missing tool,
+#       3 an open dependency.
 set -uo pipefail
 
 usage() { echo "usage: issue-deps.sh [-R owner/repo] <issue-number>" >&2; exit 2; }
@@ -45,17 +48,21 @@ linked=$(jq -r '.data.repository.issue.blockedBy.nodes[]
   | [.repository.nameWithOwner, (.number | tostring), (.state | ascii_downcase), .title] | join("\u001f")' <<<"$resp")
 from_body=$(jq -r --arg nwo "$nwo" --arg self "$issue" '
   (.data.repository.issue.body // "")
-  | [scan("(?i)\\b(?:depends on|after|needs|blocked by)\\b([^.\\n]*)") | .[0]
+  | [scan("(?i)\\b(?:depends on|after|needs|blocked by)\\b([^.\\n\"`]*)") | .[0]
      | scan("(?:([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+))?#([0-9]+)")
      | [(.[0] // $nwo), .[1]]]
   | unique[] | select(.[0] != $nwo or .[1] != $self) | join("\u001f")' <<<"$resp")
 
-open=(); closed=()
+open=(); closed=(); unknown=()
 add() {  # add <repo> <number> <state> <title> <source>
   local line
   line=$(printf '%s#%s %s (%s)' "$1" "$2" "$4" "$5")
   [[ "$1" == "$nwo" ]] && line="#$2 $4 ($5)"
-  if [[ "$3" == open ]]; then open+=("$line"); else closed+=("$line"); fi
+  case "$3" in
+    open) open+=("$line") ;;
+    closed) closed+=("$line") ;;
+    *) unknown+=("$line") ;;
+  esac
 }
 seen=" "
 while IFS=$'\x1f' read -r repo number state title; do
@@ -67,18 +74,20 @@ while IFS=$'\x1f' read -r repo number; do
   [[ -n "$repo" ]] || continue
   [[ "$seen" == *" $repo#$number "* ]] && continue
   seen+="$repo#$number "
-  if ! info=$(gh api "repos/$repo/issues/$number" --jq '[.state, .title] | join("\u001f")' 2>/dev/null); then
-    echo "could not read $repo#$number, named in the body" >&2; exit 1
+  if info=$(gh api "repos/$repo/issues/$number" --jq '[.state, .title] | join("\u001f")' 2>/dev/null); then
+    IFS=$'\x1f' read -r state title <<<"$info"
+  else
+    state=unknown title="could not be read"
   fi
-  IFS=$'\x1f' read -r state title <<<"$info"
   add "$repo" "$number" "$state" "$title" "named in the body"
 done <<<"$from_body"
 
-if [[ ${#open[@]} -eq 0 && ${#closed[@]} -eq 0 ]]; then
+if [[ ${#open[@]} -eq 0 && ${#closed[@]} -eq 0 && ${#unknown[@]} -eq 0 ]]; then
   echo "#$issue names no dependencies"; exit 0
 fi
 echo "#$issue depends on:"
 for l in "${open[@]}"; do echo "  open       $l"; done
 for l in "${closed[@]}"; do echo "  satisfied  $l"; done
+for l in "${unknown[@]}"; do echo "  unknown    $l"; done
 [[ ${#open[@]} -eq 0 ]] || exit 3
 exit 0
