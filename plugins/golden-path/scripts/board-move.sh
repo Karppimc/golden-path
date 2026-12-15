@@ -2,7 +2,8 @@
 # Move an issue's card to a column on every open GitHub Projects board the issue is on.
 # The board is found at run time from the issue itself; nothing is hardcoded.
 #
-# Usage: board-move.sh <issue-number> [column]     column defaults to "Review"
+# Usage: board-move.sh [-R owner/repo] <issue-number> [column]     column defaults to "Review"
+#   -R, --repo  the issue's repository; else $GH_REPO; else the repo of the current directory
 # Env:   GOLDEN_PATH_STATUS_FIELD                   single-select field name, defaults to "Status"
 #
 # Exit codes:
@@ -13,13 +14,28 @@
 #   4  a board has no such field or column
 set -euo pipefail
 
-issue="${1:-}"
-column="${2:-Review}"
+usage() { echo "usage: board-move.sh [-R owner/repo] <issue-number> [column]" >&2; exit 2; }
+nwo="${GH_REPO:-}"
+args=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -R|--repo) [[ $# -ge 2 ]] || usage; nwo="$2"; shift 2 ;;
+    --repo=*) nwo="${1#--repo=}"; shift ;;
+    -*) usage ;;
+    *) args+=("$1"); shift ;;
+  esac
+done
+issue="${args[0]:-}"
+column="${args[1]:-Review}"
 field="${GOLDEN_PATH_STATUS_FIELD:-Status}"
 
-if [[ ! "$issue" =~ ^[0-9]+$ ]]; then
-  echo "usage: board-move.sh <issue-number> [column]" >&2
-  exit 2
+if [[ ! "$issue" =~ ^[0-9]+$ ]] || [[ ${#args[@]} -gt 2 ]]; then
+  usage
+fi
+# GH_REPO may carry a host (host/owner/repo); the GraphQL query needs owner and name only.
+if [[ -n "$nwo" ]]; then
+  [[ "$nwo" =~ ^([^/]+/)?[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo "not an owner/repo: $nwo" >&2; exit 2; }
+  nwo="${nwo#"${nwo%/*/*}/"}"
 fi
 for tool in gh jq; do
   if ! command -v "$tool" >/dev/null 2>&1; then
@@ -28,7 +44,7 @@ for tool in gh jq; do
   fi
 done
 
-nwo=$(gh repo view --json nameWithOwner --jq .nameWithOwner) || exit 1
+[[ -n "$nwo" ]] || nwo=$(gh repo view --json nameWithOwner --jq .nameWithOwner) || exit 1
 owner="${nwo%/*}"
 repo="${nwo#*/}"
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests install-ci-tools.sh against the fixture workflows next to this script.
+# Tests the plugin's shared scripts: install-ci-tools.sh here, board-move.sh in board-move.sh.
 # Usage: bash scripts/tests/run.sh   (needs curl, sha256sum and tar; one case downloads kubeconform)
 # Runs with HOME and PATH in a temp dir, so the real ~/.local/bin is never touched.
 set -uo pipefail
@@ -57,5 +57,7 @@ check "report-only tool missing: exit 3 with the pip command" 3 "^ansible-lint +
 
 out=$(cd "$work" && HOME="$work/home" PATH="$fake:/usr/bin:/bin" bash "$script" 2>&1); rc=$?
 check "no workflow: exit 2 with a hint" 2 '^no workflow at \.github/workflows/validate\.yml'
+
+bash "$here/board-move.sh" || failed=1
 
 exit $failed

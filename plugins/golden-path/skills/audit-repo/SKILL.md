@@ -30,7 +30,7 @@ It reads GitHub and a temporary shallow clone (removed at the end) and prints, p
 | Ruleset `golden-path: main` and merge settings (approvals 0 in a solo repo) | `/golden-path:setup-branch-policy` |
 | Versions pinned: no `:latest` image, Terraform versions with `~>`, no action from a branch | the review skill for that stack |
 | Open PRs all link an issue | `/golden-path:create-pr` (`Closes` link) |
-| Board cards all have a Status | `scripts/board-move.sh <n> Todo` |
+| Board cards all have a Status | `scripts/board-move.sh -R <owner/repo> <n> Todo` |
 
 and once per run, every install of the plugin on this machine against the version on the plugin's `main`, with the update command for each stale one.
 
