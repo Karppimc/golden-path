@@ -7,6 +7,15 @@ ask	cd terraform && terraform apply
 ask	/usr/local/bin/terraform apply
 ask	ansible-playbook -i inventory site.yml
 ask	ansible-playbook site.yml --diff
+ask	ansible all -m ansible.builtin.reboot -b
+ask	ansible k3s -m shell -a 'systemctl restart k3s'
+ask	ansible pve -m package -a 'name=x state=absent'
+ask	ansible all -a 'rm -rf /tmp/x'
+ask	ansible all --module-name=ansible.builtin.service -a name=k3s state=restarted
+ask	ansible web -mcopy -a src=a dest=/b
+ask	ansible all -m command -a uptime
+ask	ssh bastion 'ansible all -b -m reboot'
+ask	/usr/bin/ansible all -i inv -m apt -a name=nginx
 ask	kubectl apply -f k8s/
 ask	kubectl -n monitoring delete pod prometheus-0
 ask	kubectl --context homelab drain worker-1 --ignore-daemonsets
@@ -44,6 +53,19 @@ pass	terraform init -backend=false
 pass	ansible-playbook site.yml --check --diff
 pass	ansible-playbook -C site.yml
 pass	ansible-lint
+pass	ansible all -m ping
+pass	ansible all -m ansible.builtin.setup -a filter=ansible_hostname
+pass	ansible all -m ansible.legacy.ping
+pass	ansible all --module-name=gather_facts
+pass	ansible all -m reboot --check
+pass	ansible all -C -a 'rm -rf /tmp/x'
+pass	ansible all --list-hosts
+pass	ansible --version
+pass	ansible-inventory -i inv --graph
+pass	ansible-doc ansible.builtin.reboot
+pass	ansible-config dump
+pass	ansible-galaxy collection install -r requirements.yml
+pass	ansible-lint playbooks/
 pass	kubectl get pods -A
 pass	kubectl diff -f k8s/
 pass	kubectl describe node worker-1
