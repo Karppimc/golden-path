@@ -48,7 +48,7 @@ Read every changed file in full, and enough of the playbook or role around it to
 - **Tasks:** every task and play named, names start with a verb; FQCN modules (`ansible.builtin.copy`); modules over `shell`/`command`, and when unavoidable `changed_when`/`creates`; file modes set.
 - **Idempotence:** a second run changes nothing; restarts only through handlers, never unconditionally.
 - **Variables:** role defaults in `defaults/main.yml` with a comment each; snake_case; no value written twice.
-- **Secrets:** only through Vault or environment lookups; vault password files never committed (check `ansible.cfg`'s `vault_password_file` points outside the repo); `no_log: true` on tasks that handle secrets. A plaintext secret is `[Blocking]`.
+- **Secrets:** only through Vault or environment lookups; vault password files never committed (check `ansible.cfg`'s `vault_password_file` points outside the repo); `no_log: true` on tasks that handle secrets. A plaintext secret is `[Blocking]`. To confirm that a vault variable the change relies on exists and has the right shape, run `bash <skill-dir>/../../scripts/vault-key-check.sh <vault file> <key> [regex]`: it prints only present, quoted, length and pattern, never the value. Never use `ansible-vault view` for this.
 - **Scope:** does the change do what the issue asks, and nothing extra?
 
 ## 5. Report

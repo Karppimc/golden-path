@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Tests the plugin's shared scripts: install-ci-tools.sh here, board-move.sh in board-move.sh.
+# Tests the plugin's shared scripts: install-ci-tools.sh here, board-move.sh and
+# vault-key-check.sh in files of the same name.
 # Usage: bash scripts/tests/run.sh   (needs curl, sha256sum and tar; one case downloads kubeconform)
 # Runs with HOME and PATH in a temp dir, so the real ~/.local/bin is never touched.
 set -uo pipefail
@@ -59,5 +60,7 @@ out=$(cd "$work" && HOME="$work/home" PATH="$fake:/usr/bin:/bin" bash "$script" 
 check "no workflow: exit 2 with a hint" 2 '^no workflow at \.github/workflows/validate\.yml'
 
 bash "$here/board-move.sh" || failed=1
+bash "$here/vault-key-check.sh"; rc=$?
+[ "$rc" = 0 ] || [ "$rc" = 2 ] || failed=1  # 2: skipped, no ansible-vault
 
 exit $failed
