@@ -78,8 +78,9 @@ jobs:
             echo "ok: $p $old -> $new"
           done
 
-  # Every skill's tests/run.sh, found by glob: a new one runs without editing
-  # this file. Exit 2 (a tool is missing) fails too: install the tool here.
+  # Every tests/run.sh of a skill or of the plugin's scripts/, found by glob: a
+  # new one runs without editing this file. Exit 2 (a tool is missing) fails
+  # too: install the tool here.
   script-tests:
     name: script-tests
     runs-on: ubuntu-24.04
@@ -94,26 +95,18 @@ jobs:
           "ansible-core==${ANSIBLE_CORE_VERSION}"
           "ansible-lint==${ANSIBLE_LINT_VERSION}"
           "yamllint==${YAMLLINT_VERSION}"
-      - name: Install Kubernetes tools
-        working-directory: ${{ runner.temp }}
+      # The pip tools above come first, so the script's report-only rows match and
+      # only a binary problem fails this step. --force: the runner ships its own
+      # helm, which install-ci-tools.sh would otherwise report as a mismatch.
+      - name: Install Kubernetes tools with install-ci-tools.sh
         run: |
-          mkdir -p "${RUNNER_TEMP}/bin"
-          curl -fsSLo kubeconform.tar.gz \
-            "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz"
-          echo "${KUBECONFORM_SHA256}  kubeconform.tar.gz" | sha256sum -c -
-          tar -xzf kubeconform.tar.gz -C "${RUNNER_TEMP}/bin" kubeconform
-          curl -fsSLo kyverno.tar.gz \
-            "https://github.com/kyverno/kyverno/releases/download/${KYVERNO_VERSION}/kyverno-cli_${KYVERNO_VERSION}_linux_x86_64.tar.gz"
-          echo "${KYVERNO_SHA256}  kyverno.tar.gz" | sha256sum -c -
-          tar -xzf kyverno.tar.gz -C "${RUNNER_TEMP}/bin" kyverno
-          curl -fsSLo helm.tar.gz "https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz"
-          echo "${HELM_SHA256}  helm.tar.gz" | sha256sum -c -
-          tar -xzf helm.tar.gz -C "${RUNNER_TEMP}/bin" --strip-components=1 linux-amd64/helm
-          echo "${RUNNER_TEMP}/bin" >> "${GITHUB_PATH}"
+          export PATH="${HOME}/.local/bin:${PATH}"
+          echo "${HOME}/.local/bin" >> "${GITHUB_PATH}"
+          bash plugins/golden-path/scripts/install-ci-tools.sh --force
       - name: Run the script tests
         run: |
           failed=0
-          for t in plugins/*/skills/*/tests/run.sh; do
+          for t in plugins/*/skills/*/tests/run.sh plugins/*/scripts/tests/run.sh; do
             [ -f "$t" ] || continue
             echo "::group::$t"
             if bash "$t"; then rc=0; else rc=$?; fi

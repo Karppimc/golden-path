@@ -1,0 +1,7 @@
+# kubeconform's real version with a checksum that can't match: nothing may be installed.
+name: fixture
+on: push
+env:
+  KUBECONFORM_VERSION: v0.8.0
+  KUBECONFORM_SHA256: 0000000000000000000000000000000000000000000000000000000000000000
+jobs: {}
