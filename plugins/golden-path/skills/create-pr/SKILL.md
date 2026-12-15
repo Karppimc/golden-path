@@ -49,7 +49,14 @@ Title: `<type>: <summary> (#<n>)` per `branching.md`; in part mode `<type>: <sum
 - `<type>` from the commits' Conventional Commit types (`feat` wins over `fix`, `fix` over the rest); fall back to the branch prefix.
 - `<summary>` in imperative mood, lowercase start, no trailing period, whole title at most 72 characters.
 
-Body, in English, with exactly these sections:
+**Changes made outside Git.** Infrastructure work often comes with steps done by hand on the systems (a disk wiped, a datastore or notification target created, a router setting changed). They belong in the PR, in a fixed place, so the next person can see and repeat them. Ask for them when either holds:
+
+- the diff touches anything under `docs/` (`git diff --name-only origin/main...HEAD`),
+- this session ran commands on remote hosts: `ssh`, `scp`, Ansible ad-hoc or real playbook runs, `terraform apply`, `kubectl apply`/`edit`/`delete`, Proxmox tools (`qm`, `pct`, `pvesm`, `pvesh`), or the user mentioned a step done in a web UI.
+
+Draft the entries from the commands you saw in the session, then ask the user once what is missing or wrong. Neither trigger holds, or the user says there were none: leave the section out. Never write a secret value into it; name the variable or vault key instead.
+
+Body, in English, with these sections (only "Changes made outside Git" is optional):
 
 ```markdown
 ## Summary
@@ -60,6 +67,9 @@ Body, in English, with exactly these sections:
 
 ## How it was tested
 - <commands actually run in this session and their result: fmt/validate/tflint, plan, ansible-lint, kubectl diff, review skill verdict>
+
+## Changes made outside Git
+- **<what was changed>** on <host or service>: `<commands>` (or the UI path). Verified: <command and result, or what was checked>.
 
 ## Deliberate deviations
 - <acceptance criteria not met on purpose, things the issue leaves out on purpose, accepted review findings; "None." if there are none>
@@ -122,6 +132,7 @@ Then:
 | Title | `<title>` |
 | Issue | Closes #<n> / part <k> of <m>, Refs #<n>; left: <remaining parts> |
 | Review gate | Verdict of the review skill / no skill for this language |
+| Outside Git | <N> changes recorded / none / not asked (no trigger) |
 | Reviewers | Requested logins, or what's missing |
 | Board | Moved to Review / already there / not done and why |
 

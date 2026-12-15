@@ -12,7 +12,8 @@
 
 ## Pull requests
 - Title: `<type>: <summary> (#<issue>)`.
-- Body sections: Summary, Changes, How it was tested (plan/lint output), Deliberate deviations, `Closes #<issue>`.
+- Body sections: Summary, Changes, How it was tested (plan/lint output), Changes made outside Git (optional), Deliberate deviations, `Closes #<issue>`.
+- Changes made outside Git: every step done by hand on a system (host, service, router, web UI) that goes with the PR: what, where, the commands and how it was verified. No secret values. Left out when there were none.
 - An issue that ships in several PRs in order (a **Parts** list in its plan): every part but the last ends with `Part <k> of <m> of #<issue>` and `Refs #<issue>`, title suffix `(#<issue>, part <k>/<m>)`, and leaves the card in In Progress. The last part closes the issue. See `create-pr` part mode.
 - Reviewers come from the repo's `CODEOWNERS`. If no one else is requested, ask for a reviewer by name.
 - One approval from someone other than the author; new commits dismiss stale approvals.
