@@ -1,5 +1,5 @@
 {
-  "description": "Load the golden-path team rules at session start, and ask before Bash commands that change live infrastructure; both only in our own repos",
+  "description": "Load the golden-path team rules at session start (with a notice when a newer version is out), and ask before Bash commands that change live infrastructure; both only in our own repos",
   "hooks": {
     "SessionStart": [
       {
