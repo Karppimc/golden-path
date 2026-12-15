@@ -1,0 +1,11 @@
+---
+- name: Broken indentation
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Print a message
+      ansible.builtin.debug:
+        msg: hello
+     - name: Misaligned task
+      ansible.builtin.debug:
+        msg: world

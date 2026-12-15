@@ -1,0 +1,10 @@
+---
+- name: Write the message of the day
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Render /tmp/motd from its template
+      ansible.builtin.template:
+        src: templates/motd.j2
+        dest: /tmp/motd
+        mode: "0644"
