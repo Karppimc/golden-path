@@ -109,7 +109,9 @@ golden-path/
     │   ├── hooks.json                   # SessionStart hook
     │   └── load-rules.sh                # prints rules.md + plugin path, only in karppimc repos
     ├── skills/                          # one folder per procedure
-    ├── scripts/board-move.sh            # moves an issue's card, shared by the skills
+    ├── scripts/
+    │   ├── board-move.sh                # moves an issue's card, shared by the skills
+    │   └── install-ci-tools.sh          # installs the tool versions a repo's CI pins
     └── references/
         ├── rules.md                     # ~350 words, read every session
         ├── branching.md

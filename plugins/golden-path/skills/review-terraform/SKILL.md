@@ -22,7 +22,7 @@ Read `general.md` and `terraform.md` in full. Every finding must cite a rule fro
 
 ## 3. Run the mechanical checks
 
-Run `bash <skill-dir>/scripts/tf-checks.sh <changed dirs>`. It runs `terraform fmt -check`, `terraform init -backend=false` + `validate` and `tflint` when installed, and never touches state. A missing tool is reported under "Not run": list it in the report, don't install anything without asking.
+Run `bash <skill-dir>/scripts/tf-checks.sh <changed dirs>`. It runs `terraform fmt -check`, `terraform init -backend=false` + `validate` and `tflint` when installed, and never touches state. A missing tool is reported under "Not run": list it in the report, don't install anything without asking. To compare the installed Terraform with the version CI pins, offer `bash <skill-dir>/../../scripts/install-ci-tools.sh` (Terraform is compared only, never installed).
 
 ## 4. Read the code
 
