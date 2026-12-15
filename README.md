@@ -112,8 +112,10 @@ golden-path/
     │   ├── load-rules.sh                # prints rules.md + plugin path, only in karppimc repos
     │   ├── check-version.sh             # one line when a newer plugin version is out
     │   ├── safety-check.sh              # asks before Bash commands that change live infrastructure
-    │   ├── owned-repo.sh                # the karppimc-repo check both hooks share
-    │   └── tests/                       # hook tests (safety fixtures, version check), run in CI
+    │   ├── secret-guard.sh              # asks before Bash commands that print secret values
+    │   ├── command-split.sh             # splits a command line into pipelines, for both Bash hooks
+    │   ├── owned-repo.sh                # the karppimc-repo check the hooks share
+    │   └── tests/                       # hook tests (safety and secret fixtures, version check), run in CI
     ├── skills/                          # one folder per procedure
     ├── scripts/
     │   ├── board-move.sh                # moves an issue's card, shared by the skills
@@ -128,9 +130,10 @@ golden-path/
 
 1. **Rules** — plugins can't ship a `CLAUDE.md`, so a small SessionStart hook hands Claude the rules. It checks the git remote and stays silent outside repos owned by `karppimc`, matched case-insensitively (override with `GOLDEN_PATH_OWNERS=owner1,owner2`). The same hook tells you when a newer plugin version is out (see Updating).
 2. **Safety hook** — the rule "no apply without a yes" also holds when the model forgets it. Before a Bash command that changes live infrastructure (`terraform apply`/`destroy`, `ansible-playbook` without `--check`, `ansible` ad-hoc runs with a module that can change a host, `kubectl apply`/`delete`/`drain`/..., `helm install`/`upgrade`/..., `qm`/`pct destroy`/`migrate`/..., `pvesh set`/`create`/`delete`), a PreToolUse hook makes Claude Code ask you. Read-only forms (`plan`, `--check --diff`, `kubectl get`/`diff`, `--dry-run`) pass silently. Same repo check as the rules hook; `GOLDEN_PATH_SAFETY_HOOK=off` in Claude Code's environment turns it off for a session. A command hidden in a script (`./deploy.sh`) isn't seen, so the rule still applies.
-3. **The repo's own `CLAUDE.md`** — short, only what is unique to that repo.
-4. **Skills** — Claude always knows which exist and reads the full instructions only when it uses one.
-5. **References** — standards and process docs. Skills read them, and so does Claude when needed. Rules stay short; details are on demand.
+3. **Secret guard** — before a Bash command that would print secret values into the session (`ansible-vault view`/`decrypt`, `cat` of a vault password file or private key, `kubectl get secret -o yaml`/`json`/`jsonpath`, `base64 -d` of a Secret's data), a PreToolUse hook asks you and names a safe alternative: `scripts/vault-key-check.sh` for vault keys, `kubectl describe secret` for Secrets. A pipe that ends in a count or a check (`wc`, `grep -c`/`-q`, a checksum, `>/dev/null`) passes. Same repo check; `GOLDEN_PATH_SECRET_GUARD=off` turns it off for a session.
+4. **The repo's own `CLAUDE.md`** — short, only what is unique to that repo.
+5. **Skills** — Claude always knows which exist and reads the full instructions only when it uses one.
+6. **References** — standards and process docs. Skills read them, and so does Claude when needed. Rules stay short; details are on demand.
 
 ## Lessons built in
 
