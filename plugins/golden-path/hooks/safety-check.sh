@@ -26,13 +26,11 @@ dir="${CLAUDE_PROJECT_DIR:-$(jq -r '.cwd // empty' <<<"$input" 2>/dev/null)}"
 source "$(dirname "$0")/owned-repo.sh"
 in_owned_repo "${dir:-$PWD}" || exit 0
 
-# One segment per simple command: join line continuations, drop quotes (so the command inside
-# ssh '...' or bash -c "..." is seen), split on ; && || | $( ) ` and newlines.
-s=${cmd//$'\\\n'/ }
-s=${s//\"/ }
-s=${s//\'/ }
-# shellcheck disable=SC2016  # literal $( and backtick, not expansions
-for sep in '&&' '||' ';' '|' '$(' '`' '(' ')'; do s=${s//"$sep"/$'\n'}; done
+# One segment per simple command: the pipelines from command-split.sh, split again on |.
+# shellcheck source=command-split.sh disable=SC1091  # CI runs shellcheck without -x
+source "$(dirname "$0")/command-split.sh"
+s=$(split_pipelines "$cmd")
+s=${s//|/$'\n'}
 
 has() {  # has <word> <tokens...>: is <word> among the tokens?
   local w=$1 t; shift

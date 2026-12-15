@@ -22,6 +22,7 @@ You are working in a karppimc platform repo (Proxmox homelab, Terraform, Ansible
 - Follow `references/coding-standards/general.md` plus the file for the language: `terraform.md`, `ansible.md` or `kubernetes.md`.
 - Infrastructure is declarative and idempotent. Running the same thing twice changes nothing.
 - No secrets in git: no passwords, tokens, private keys or kubeconfigs. Use variables, Ansible Vault or Kubernetes Secrets created outside the repo.
+- Never print a secret value. Check a vault key with `scripts/vault-key-check.sh`, a Secret with `kubectl describe`. A hook asks too.
 - Pin versions: Terraform providers, Ansible collections, container images (no `:latest`).
 
 ## Safety
