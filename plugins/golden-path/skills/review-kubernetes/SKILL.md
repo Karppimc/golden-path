@@ -32,7 +32,7 @@ Run `bash <skill-dir>/scripts/k8s-checks.sh <changed paths>`. Add `--values <fil
 - when the repo has Kyverno policies (`ClusterPolicy`/`Policy`, or 1.15+ `ValidatingPolicy` and friends): runs `kyverno apply` of those policies to the manifests and renders,
 - leaves `kubectl diff` out unless called with `--diff`.
 
-A missing tool or an unbuilt chart is listed under "Not run": put it in the report as not verified, and don't install anything or run `helm dependency build` without asking.
+A missing tool or an unbuilt chart is listed under "Not run": put it in the report as not verified, and don't install anything or run `helm dependency build` without asking. If the repo's `.github/workflows/validate.yml` pins the missing tool, offer `bash <skill-dir>/../../scripts/install-ci-tools.sh`: it installs the CI's versions into `~/.local/bin` after checking their SHA256. Run it only after a yes, then rerun the checks.
 
 The script's own tests: `bash <skill-dir>/tests/run.sh`, with the fixtures in `tests/clean/` and `tests/broken/`.
 

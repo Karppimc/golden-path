@@ -30,7 +30,7 @@ Run `bash <skill-dir>/scripts/ansible-checks.sh <changed paths>`. From the direc
 - runs `ansible-playbook --syntax-check` on every playbook among the paths; a playbook that needs the vault password to parse is reported as not checked,
 - never contacts a managed host, and leaves no `.ansible/` behind.
 
-A missing tool or a failed collection install is listed under "Not run": put it in the report, don't install anything without asking.
+A missing tool or a failed collection install is listed under "Not run": put it in the report, don't install anything without asking. If the repo's `.github/workflows/validate.yml` pins the missing tool, offer `bash <skill-dir>/../../scripts/install-ci-tools.sh`: it compares the pinned ansible-core, ansible-lint and yamllint versions with yours and prints the `pip install` for each one that differs. Run it only after a yes, then rerun the checks.
 
 The script's own tests: `bash <skill-dir>/tests/run.sh`, with the fixtures in `tests/clean/` and `tests/broken/`.
 

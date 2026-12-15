@@ -80,4 +80,4 @@ Lead with one line: **Onboarded <repo>**, **already onboarded, nothing to change
 | Branch policy | Applied / ok / skipped (no CI) |
 | PR | URL / no file changes |
 
-End with **Not verified:** and the next step: review and merge the PR, then `/golden-path:pick-issue` for the first issue.
+End with **Not verified:** and the next step: review and merge the PR, then `/golden-path:pick-issue` for the first issue. If the repo has a validate workflow with pinned tools, also suggest `bash <skill-dir>/../../scripts/install-ci-tools.sh` so the workstation runs the same versions as CI.
