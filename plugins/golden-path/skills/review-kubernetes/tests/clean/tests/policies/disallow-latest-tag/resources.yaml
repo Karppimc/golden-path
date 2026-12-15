@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: good-pinned
+  namespace: fixture
+spec:
+  containers:
+    - name: web
+      image: nginx:1.27.3
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: bad-latest
+  namespace: fixture
+spec:
+  containers:
+    - name: web
+      image: nginx:latest
