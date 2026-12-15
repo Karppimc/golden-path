@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tests safety-check.sh: every command in fixtures/commands.tsv must ask or pass as marked,
-# plus the owner gate, the switch, a non-Bash tool, bad input and a line continuation.
+# plus the owner gate, the switch, a non-Bash tool, bad input and a line continuation; then
+# version.sh for load-rules.sh and its version check.
 # Usage: bash hooks/tests/run.sh   (needs jq and git; no network)
 set -uo pipefail
 
@@ -56,5 +57,8 @@ expect "malformed input" "exit 0" "$got" && echo "ok   malformed input: silent, 
 got=$(jq -n '{tool_name: "Bash", tool_input: {command: "terraform apply"}}' \
   | GOLDEN_PATH_OWNERS=someone,karppimc CLAUDE_PROJECT_DIR="$work/owned" bash "$hook" | jq -r '.hookSpecificOutput.permissionDecision')
 expect "GOLDEN_PATH_OWNERS list" ask "$got" && echo "ok   GOLDEN_PATH_OWNERS with several owners"
+
+echo "load-rules.sh and the version check:"
+bash "$here/version.sh" || failed=1
 
 exit $failed

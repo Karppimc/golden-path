@@ -72,6 +72,8 @@ claude plugin list        # every install and its version
 
 Keep all installs on the same version, then start a new session. Auto-update can be turned on per marketplace from the `/plugin` menu of the terminal CLI.
 
+You don't have to remember to look: at session start in our repos, the rules hook checks the latest version on `main` and shows one line when it is newer than the one running, with the commands above. The lookup runs at most once a day (cached in the plugin's data folder, 3 s timeout) and stays silent offline or when it fails; the rules load either way. `GOLDEN_PATH_UPDATE_CHECK=off` in Claude Code's environment turns it off.
+
 ## Skills
 
 | Skill | What it does |
@@ -108,9 +110,10 @@ golden-path/
     ├── hooks/
     │   ├── hooks.json                   # SessionStart and PreToolUse hooks
     │   ├── load-rules.sh                # prints rules.md + plugin path, only in karppimc repos
+    │   ├── check-version.sh             # one line when a newer plugin version is out
     │   ├── safety-check.sh              # asks before Bash commands that change live infrastructure
     │   ├── owned-repo.sh                # the karppimc-repo check both hooks share
-    │   └── tests/                       # safety-check fixtures, run in CI
+    │   └── tests/                       # hook tests (safety fixtures, version check), run in CI
     ├── skills/                          # one folder per procedure
     ├── scripts/
     │   ├── board-move.sh                # moves an issue's card, shared by the skills
@@ -122,7 +125,7 @@ golden-path/
         └── coding-standards/            # general, terraform, ansible, kubernetes
 ```
 
-1. **Rules** — plugins can't ship a `CLAUDE.md`, so a small SessionStart hook hands Claude the rules. It checks the git remote and stays silent outside repos owned by `karppimc`, matched case-insensitively (override with `GOLDEN_PATH_OWNERS=owner1,owner2`).
+1. **Rules** — plugins can't ship a `CLAUDE.md`, so a small SessionStart hook hands Claude the rules. It checks the git remote and stays silent outside repos owned by `karppimc`, matched case-insensitively (override with `GOLDEN_PATH_OWNERS=owner1,owner2`). The same hook tells you when a newer plugin version is out (see Updating).
 2. **Safety hook** — the rule "no apply without a yes" also holds when the model forgets it. Before a Bash command that changes live infrastructure (`terraform apply`/`destroy`, `ansible-playbook` without `--check`, `ansible` ad-hoc runs with a module that can change a host, `kubectl apply`/`delete`/`drain`/..., `helm install`/`upgrade`/..., `qm`/`pct destroy`/`migrate`/..., `pvesh set`/`create`/`delete`), a PreToolUse hook makes Claude Code ask you. Read-only forms (`plan`, `--check --diff`, `kubectl get`/`diff`, `--dry-run`) pass silently. Same repo check as the rules hook; `GOLDEN_PATH_SAFETY_HOOK=off` in Claude Code's environment turns it off for a session. A command hidden in a script (`./deploy.sh`) isn't seen, so the rule still applies.
 3. **The repo's own `CLAUDE.md`** — short, only what is unique to that repo.
 4. **Skills** — Claude always knows which exist and reads the full instructions only when it uses one.
